@@ -71,9 +71,9 @@ function stop(i){
   clearInterval(timer);
   paint();
   label(msg,win?'777 大当たり！':result+' もう一度');
-  label(action,win?'店頭ARを起動':'SPIN');
+  label(action,win?'AR引換券をGET':'SPIN');
   action.hidden=false;
 }
-action.onclick=()=>win?top.location='https://lucky777-spongebob-ar.vercel.app':spin();
+action.onclick=()=>win?top.location='https://lucky777-spongebob-ar.vercel.app/t/':spin();
 spin();
 </script>
