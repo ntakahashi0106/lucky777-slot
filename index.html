@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang=ja>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>LUCKY 777</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#321;background:#21170c}
+main{width:min(90%,408px);padding:20px 16px;text-align:center;background:#eb4;border:4px solid #a62;border-top-color:#ffd;box-shadow:0 8px #210}
+h1{margin:0}
+h1 canvas{height:min(13vw,52px);filter:drop-shadow(3px 3px #ff8)}
+canvas{max-width:100%;height:20px;image-rendering:pixelated}
+#reels{width:100%;height:92px;border:4px solid #432;background:#a73}
+#stops{display:flex;gap:6px;margin:6px 4px}
+button{width:100%;height:48px;border:0;background:#fea;color:#321;box-shadow:0 4px #962}
+button:disabled{background:#b98;box-shadow:none}
+button:focus-visible{outline:2px solid}
+</style>
+<main>
+<h1>LUCKY 777</h1>
+<p>777で店頭ARを解放</p>
+<canvas id=reels width=94 height=24 aria-hidden=true></canvas>
+<div id=stops><button>左</button><button>中</button><button>右</button></div>
+<p id=msg role=status></p>
+<button id=action hidden></button>
+</main>
+<script>
+const ctx=reels.getContext('2d'),buttons=[...stops.children];
+const symbols='7◆★3',glyphs=['v124888','4evvve4','44veeah','u11e11u'];
+const pick=()=>symbols[Math.random()*4|0];
+const demo=new URLSearchParams(location.search).has('win');
+let left,result,win,timer,frame=0;
+buttons.forEach((button,i)=>button.onclick=()=>stop(i));
+function label(el,text=el.textContent){
+  el.innerHTML=`<canvas width=${text.length*12} height=15>${text}</canvas>`;
+  const pen=el.firstChild.getContext('2d');
+  pen.font='bold 12px sans-serif';
+  pen.fillStyle=getComputedStyle(el).color;
+  pen.textAlign='center';
+  pen.fillText(text,pen.canvas.width/2,12);
+}
+document.querySelectorAll('h1,p,button').forEach(el=>el.textContent&&label(el));
+function paint(){
+  frame++;
+  buttons.forEach((button,i)=>{
+    const x=i*32,stopped=button.disabled;
+    const index=stopped?symbols.indexOf(result[i]):(frame+i)%4;
+    ctx.fillStyle='#321';
+    ctx.fillRect(x,0,30,24);
+    ctx.fillStyle=stopped?(win&&!left?'#ffb':'#fc8'):'#a73';
+    for(let y=0;y<7;y++){
+      const row=parseInt(glyphs[index][y],32);
+      const top=stopped?5+y*2:(frame*8+y*3+i*7)%21;
+      for(let j=0;j<5;j++)if(row&(16>>j))ctx.fillRect(x+10+j*2,top,2,stopped?2:3);
+    }
+  });
+}
+function spin(){
+  left=3;
+  action.hidden=true;
+  win=demo||Math.random()<1/8;
+  result=win?'777':pick()+pick()+pick();
+  if(!win&&result==='777')result='77◆';
+  label(msg,'リールを止めよう');
+  buttons.forEach(button=>button.disabled=false);
+  timer=setInterval(paint,16);
+}
+function stop(i){
+  buttons[i].disabled=true;
+  if(--left)return;
+  clearInterval(timer);
+  paint();
+  label(msg,win?'777 大当たり！':result+' もう一度');
+  label(action,win?'店頭ARを起動':'SPIN');
+  action.hidden=false;
+}
+action.onclick=()=>win?top.location='https://lucky777-spongebob-ar.vercel.app':spin();
+spin();
+</script>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUCKY 777</title>
+<style>
+  body{margin:0;background:#21170c;color:#fea;font:1rem system-ui}
+  p{margin:2rem;text-align:center}
+  iframe{width:100%;height:100dvh;border:0;vertical-align:top}
+</style>
+<p id="message" role="status">ゲームを読み込み中</p>
+<iframe title="LUCKY 777" sandbox="allow-scripts allow-top-navigation-by-user-activation" hidden></iframe>
+<script>
+  // A new release can add its digest here while keeping older share links valid.
+  const releases = new Set([
+    "e352086fa3883ed8d2d986ebfc4d096843467f1b9978fa3c1aa962c487b71e95",
+    'a482d6eaf99724cf74401b5782fc8f5312af1dbf1ae689ae16be056214ec367a'
+  ]);
+  const message = document.querySelector('#message');
+  const frame = document.querySelector('iframe');
+
+  async function loadGame() {
+    const hash = location.hash;
+    frame.hidden = true;
+    frame.removeAttribute('srcdoc');
+    message.hidden = false;
+    if (!hash) {
+      message.textContent = 'ゲームの共有URLを開いてください。';
+      return;
+    }
+
+    message.textContent = 'ゲームを読み込み中';
+    try {
+      const match = /^#v1\.([A-Za-z0-9_-]{1,4000})$/.exec(hash);
+      if (!match) throw new Error('Invalid game link');
+
+      const base64 = match[1].replaceAll('-', '+').replaceAll('_', '/');
+      const compressed = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', compressed));
+      const fingerprint = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+      if (!releases.has(fingerprint)) throw new Error('Unknown game release');
+
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const html = await new Response(stream).text();
+      if (location.hash !== hash) return;
+      frame.srcdoc = html;
+      frame.hidden = false;
+      message.hidden = true;
+    } catch {
+      if (location.hash === hash) message.textContent = 'ゲームを読み込めません。共有URLを確認してください。';
+    }
+  }
+
+  addEventListener('hashchange', loadGame);
+  loadGame();
+</script>
